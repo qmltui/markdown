@@ -105,6 +105,7 @@ void MdDoc::setText(const QString &text) {
 
 void MdDoc::setWrapWidth(int width) {
   const int clamped = std::max(1, width);
+  m_viewportWidth = 0;
   if (m_wrapWidth == clamped)
     return;
   m_wrapWidth = clamped;
@@ -135,6 +136,7 @@ int MdDoc::lineNumberGutterWidth() const {
 }
 
 void MdDoc::updateViewport(int viewportWidth, bool showLineNumbers) {
+  m_viewportWidth = std::max(1, viewportWidth);
   const bool showChanged = (m_showLineNumbers != showLineNumbers);
   m_showLineNumbers = showLineNumbers;
   if (showChanged)
@@ -143,7 +145,7 @@ void MdDoc::updateViewport(int viewportWidth, bool showLineNumbers) {
   bool layoutExecuted = false;
   int gutterWidth = lineNumberGutterWidth();
   while (true) {
-    const int targetWrap = std::max(1, viewportWidth - gutterWidth);
+    const int targetWrap = std::max(1, m_viewportWidth - gutterWidth);
     if (m_wrapWidth != targetWrap) {
       m_wrapWidth = targetWrap;
       emit wrapWidthChanged();
@@ -644,8 +646,20 @@ QString MdDoc::plainText(const QSharedPointer<MD::Item> &item) {
     if (!block)
       return {};
     QString result;
-    for (const auto &child : block->items())
+    qsizetype prevEndLine = -1;
+    bool prevWasLineBreak = false;
+    for (const auto &child : block->items()) {
+      if (!child)
+        continue;
+      if (prevEndLine >= 0 && child->startLine() > prevEndLine &&
+          !prevWasLineBreak && child->type() != MD::ItemType::LineBreak &&
+          !result.isEmpty() && !result.back().isSpace()) {
+        result += QLatin1Char(' ');
+      }
       result += plainText(child);
+      prevEndLine = child->endLine();
+      prevWasLineBreak = (child->type() == MD::ItemType::LineBreak);
+    }
     return result;
   }
   case MD::ItemType::LineBreak:
@@ -664,6 +678,18 @@ void MdDoc::layoutDocument() {
   if (m_parsedDocument) {
     for (const auto &item : m_parsedDocument->items())
       processItem(item);
+  }
+  if (!m_relayoutingViewport && m_viewportWidth > 0 && m_showLineNumbers) {
+    const int targetWrap =
+        std::max(1, m_viewportWidth - lineNumberGutterWidth());
+    if (targetWrap != m_wrapWidth) {
+      m_relayoutingViewport = true;
+      m_wrapWidth = targetWrap;
+      emit wrapWidthChanged();
+      layoutDocument();
+      m_relayoutingViewport = false;
+      return;
+    }
   }
   rebuildLinks();
   emit parsedChanged();
@@ -751,9 +777,21 @@ MdDoc::extractBlockSegments(const QSharedPointer<MD::Block> &block,
   if (!block)
     return segments;
 
+  qsizetype prevEndLine = -1;
+  bool prevWasLineBreak = false;
   for (const auto &item : block->items()) {
     if (!item)
       continue;
+    if (prevEndLine >= 0 && item->startLine() > prevEndLine &&
+        !prevWasLineBreak && item->type() != MD::ItemType::LineBreak) {
+      const bool needsSpace = !segments.isEmpty() &&
+                              !segments.constLast().text.isEmpty() &&
+                              !segments.constLast().text.back().isSpace();
+      if (needsSpace)
+        segments.append({QStringLiteral(" "), defaultRole});
+    }
+    prevEndLine = item->endLine();
+    prevWasLineBreak = (item->type() == MD::ItemType::LineBreak);
     switch (item->type()) {
     case MD::ItemType::Text: {
       const auto text = qSharedPointerCast<MD::Text>(item);
@@ -944,8 +982,7 @@ MdDoc::wrapSegments(const QList<FormattedSegment> &segments, int maxWidth,
           continue;
         if (usedWidth >= limit) {
           pushLine(false, trimContinuationSpaces);
-          if (trimContinuationSpaces)
-            continue;
+          continue;
         }
         FormattedSegment space = segment;
         space.text = QStringLiteral(" ");

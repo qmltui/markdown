@@ -83,6 +83,8 @@ private slots:
   void nestedFormattingInsideLinksPreservesStyles();
   void wrapCodeBlocksIndentedAndBoxed();
   void wrapTableCellsOpenAndBoxed();
+  void viewportReconvergesWhenLineCountCrossesDigitBoundary();
+  void softLineBreakInsertsSpaceInParagraph();
   void mdBlockAndMdViewQmlRender();
 };
 
@@ -800,6 +802,43 @@ void MarkdownTest::wrapTableCellsOpenAndBoxed() {
   const QString boxedText = renderedText(doc);
   QVERIFY(boxedText.contains(QStringLiteral("cleanly")));
   QVERIFY(boxedText.contains(QStringLiteral("rows")));
+}
+
+void MarkdownTest::viewportReconvergesWhenLineCountCrossesDigitBoundary() {
+  MdDoc document;
+  document.updateViewport(34, true);
+  QCOMPARE(document.wrapWidth(), 30); // 1-digit gutter ("1 │ " = 4 cols)
+
+  // Populating a 15+ line document must automatically tighten wrapWidth for the
+  // 2-digit gutter ("10 │ " = 5 cols) so no line clips past viewportWidth (34)
+  // and wrapped lines have no leading space carry-over.
+  document.setText(QStringLiteral(
+      "# Terminal File Manager\n\n"
+      "A fast, asynchronous, 3-column Miller column file manager.\n\n"
+      "- Item one\n- Item two\n- Item three\n- Item four\n"
+      "- Item five\n- Item six\n- Item seven\n- Item eight\n"));
+
+  QVERIFY(document.lineCount() >= 10);
+  QCOMPARE(document.lineNumberGutterWidth(), 5);
+  QCOMPARE(document.wrapWidth(), 29);
+  for (const DocumentLine &line : document.renderedLines()) {
+    QVERIFY2(renderedWidth(line) + document.lineNumberGutterWidth() <= 34,
+             qPrintable(QStringLiteral("overflowed viewport width: %1 + %2")
+                            .arg(renderedWidth(line))
+                            .arg(document.lineNumberGutterWidth())));
+  }
+  QVERIFY(!renderedText(document).contains(QStringLiteral("\n Miller")));
+}
+
+void MarkdownTest::softLineBreakInsertsSpaceInParagraph() {
+  MdDoc document;
+  document.setWrapWidth(80);
+  document.setText(QStringLiteral("A fast file manager\nbuilt with QmlTui.\n"));
+
+  const QString text = renderedText(document);
+  QVERIFY2(text.contains(QStringLiteral("file manager built with QmlTui.")),
+           qPrintable(text));
+  QVERIFY(!text.contains(QStringLiteral("managerbuilt")));
 }
 
 void MarkdownTest::mdBlockAndMdViewQmlRender() {

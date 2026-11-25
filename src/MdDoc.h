@@ -238,7 +238,9 @@ private:
   QString m_source;
   QString m_text;
   int m_wrapWidth = 80;
+  int m_viewportWidth = 0;
   bool m_showLineNumbers = false;
+  bool m_relayoutingViewport = false;
   QPointer<MdDocStyle> m_style;
   MdDocStyle m_fallbackStyle;
   QString m_codeBlockStyle = QStringLiteral("auto");
