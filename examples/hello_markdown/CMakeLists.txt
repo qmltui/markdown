@@ -48,6 +48,17 @@ target_link_libraries(markdown_hello PRIVATE
     ${_ex_controls}
     QmlTui::Markdown
 )
+if(TARGET QmlTuiMarkdownplugin)
+    add_dependencies(markdown_hello QmlTuiMarkdownplugin)
+endif()
+
+if(QMLTUI_MARKDOWN_INSTALL AND NOT EMSCRIPTEN)
+    _qmltui_markdown_set_install_rpath(markdown_hello "${CMAKE_INSTALL_BINDIR}")
+    install(TARGETS markdown_hello
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        COMPONENT examples
+    )
+endif()
 
 if(QMLTUI_MARKDOWN_BUILD_TESTS AND _ex_runner)
     target_link_libraries(markdown_hello PRIVATE ${_ex_runner})

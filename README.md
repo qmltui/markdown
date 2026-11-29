@@ -92,10 +92,13 @@ ctest --test-dir build --output-on-failure
 ./build/examples/hello_markdown/markdown_hello
 ```
 
-To build against an installed `QmlTui` prefix:
+To build against an installed `QmlTui` prefix and optionally install `QmlTui.Markdown` (`QmlTuiMarkdownConfig.cmake`):
 
 ```sh
 cmake -S . -B build -DQMLTUI_USE_INSTALLED=ON -DCMAKE_PREFIX_PATH=/path/to/qmltui-prefix
 cmake --build build
 ctest --test-dir build --output-on-failure
+cmake --install build --prefix /path/to/qmltui-prefix
 ```
+
+Downstream CMake projects can then consume the installed package with `find_package(QmlTuiMarkdown 0.6 REQUIRED)` and link `QmlTui::Markdown`.

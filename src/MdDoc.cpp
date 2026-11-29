@@ -9,7 +9,11 @@
 #include <algorithm>
 
 #include <QmlTui/Core/Primitives/UnicodeText.h>
+#if __has_include(<md4qt/parser.h>)
+#include <md4qt/parser.h>
+#else
 #include <parser.h>
+#endif
 
 namespace qmltui::markdown {
 

@@ -1,0 +1,53 @@
+@PACKAGE_INIT@
+
+# Capture prefix paths before any find_dependency() call below: PACKAGE_PREFIX_DIR
+# is a plain variable overwritten by nested package config files.
+set(QmlTuiMarkdown_QML_IMPORT_PATH "@PACKAGE_QMLTUI_INSTALL_QMLDIR@")
+set(QmlTuiMarkdown_DOC_DIR "@PACKAGE_QMLTUI_MARKDOWN_INSTALL_DOCDIR@")
+set(QmlTuiMarkdown_LICENSE_FILES)
+foreach(_qmltui_md_license_file
+        "${QmlTuiMarkdown_DOC_DIR}/LICENSE.md"
+        "${QmlTuiMarkdown_DOC_DIR}/THIRD-PARTY.md"
+        "${QmlTuiMarkdown_DOC_DIR}/BSD-3-Clause.txt"
+        "${QmlTuiMarkdown_DOC_DIR}/MIT.txt")
+    if(EXISTS "${_qmltui_md_license_file}")
+        list(APPEND QmlTuiMarkdown_LICENSE_FILES "${_qmltui_md_license_file}")
+    endif()
+endforeach()
+unset(_qmltui_md_license_file)
+
+set(_qmltui_md_import_paths $CACHE{QML_IMPORT_PATH} ${QML_IMPORT_PATH})
+list(REMOVE_DUPLICATES _qmltui_md_import_paths)
+if(NOT "${QmlTuiMarkdown_QML_IMPORT_PATH}" IN_LIST _qmltui_md_import_paths)
+    list(APPEND _qmltui_md_import_paths "${QmlTuiMarkdown_QML_IMPORT_PATH}")
+    set(QML_IMPORT_PATH "${_qmltui_md_import_paths}" CACHE STRING
+        "QML import paths for Qt Creator and QML tooling" FORCE)
+endif()
+unset(_qmltui_md_import_paths)
+if(NOT "${QmlTuiMarkdown_QML_IMPORT_PATH}" IN_LIST QT_QML_IMPORT_PATH)
+    list(APPEND QT_QML_IMPORT_PATH "${QmlTuiMarkdown_QML_IMPORT_PATH}")
+endif()
+
+include(CMakeFindDependencyMacro)
+find_dependency(Qt6 6.8 COMPONENTS Core Qml)
+find_dependency(QmlTui 0.6 COMPONENTS Core Controls)
+
+if("@_md_static_qml_module@" STREQUAL "STATIC" AND @QMLTUI_MARKDOWN_USE_SYSTEM_MD4QT@)
+    if(NOT TARGET md4qt::md4qt)
+        find_dependency(md4qt CONFIG)
+    endif()
+endif()
+
+if(NOT TARGET QmlTui::Markdown)
+    include("${CMAKE_CURRENT_LIST_DIR}/QmlTuiMarkdownTargets.cmake")
+endif()
+
+# Unnamespaced aliases referenced by installed qmldir files and qt_add_qml_module.
+if(TARGET QmlTui::Markdown AND NOT TARGET QmlTuiMarkdown)
+    add_library(QmlTuiMarkdown ALIAS QmlTui::Markdown)
+endif()
+if(TARGET QmlTui::MarkdownPlugin AND NOT TARGET QmlTuiMarkdownplugin)
+    add_library(QmlTuiMarkdownplugin ALIAS QmlTui::MarkdownPlugin)
+endif()
+
+check_required_components(QmlTuiMarkdown)
