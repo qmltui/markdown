@@ -1,0 +1,9 @@
+{
+  "title": "QmlTui.Markdown",
+  "collapsed": true,
+  "items": [
+    { "text": "Overview", "link": "/" },
+    { "text": "Styling & Highlighting", "link": "/styling" },
+    { "text": "API Reference", "link": "/reference" }
+  ]
+}

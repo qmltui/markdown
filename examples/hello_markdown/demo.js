@@ -22,11 +22,19 @@ function main(app) {
     app.sleep(700);
 
     app.press("J");
-    app.sleep(300);
+    app.sleep(250);
     app.press("J");
-    app.sleep(300);
+    app.sleep(250);
     app.press("J");
-    app.sleep(600);
+    app.sleep(250);
+    app.press("J");
+    app.sleep(250);
+    app.press("J");
+    app.sleep(250);
+    app.press("J");
+    app.sleep(250);
+    app.press("J");
+    app.sleep(750);
 
     app.stopRecording();
 }

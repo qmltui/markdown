@@ -2,67 +2,15 @@
 
 CommonMark and GitHub-Flavored Markdown parsing, terminal layout, syntax highlighting, and declarative QML views built natively on [QmlTui](https://github.com/qmltui/qmltui) and [md4qt](https://github.com/KDE/md4qt).
 
-For a full-featured interactive document reader built on `QmlTui.Markdown`, see [`markdown_viewer`](https://github.com/qmltui/apps/tree/main/apps/markdown_viewer) in [`qmltui/apps`](https://github.com/qmltui/apps).
+![QmlTui.Markdown Example](docs/assets/casts/hello_markdown.gif)
 
-## Provided Types (`import QmlTui.Markdown`)
+For full-featured applications built on `QmlTui.Markdown`, see [`markdown_viewer`](https://github.com/qmltui/apps/tree/main/apps/markdown_viewer), [`agent_stream`](https://github.com/qmltui/apps/tree/main/apps/agent_stream), and [`file_manager`](https://github.com/qmltui/apps/tree/main/apps/file_manager) in [`qmltui/apps`](https://github.com/qmltui/apps).
 
-| Type | Kind | Summary |
-| :--- | :--- | :--- |
-| `MdDoc` | C++ `QObject` | Parses CommonMark/GFM via `md4qt`, lays out Unicode-safe wrapped lines, builds TOC/link/search metadata, and exports `HighlightRange` layers (`documentHighlights()`, `searchHighlights()`) and `Span` lists (`toSpans()`). |
-| `MdView` | QML `TextArea` | Scrollable full-document Markdown viewport with optional line numbers, search highlighting, mouse-wheel scrolling, OSC 8 hyperlinks, and `linkActivated(url)` clicks. |
-| `MdBlock` | QML `Text` | Content-sized Markdown block backed by `MdDoc.toSpans()` and `Text.spans`, suited for `Terminal.Inline` / `Scrollback` transcripts, chat cards, and detail panes. |
-| `MdDocStyle` | C++ `QObject` | Declarative block-level typography and chrome (`h1Format`, `headingFormat`, `codeBlockFormat`, `wrapCodeBlocks`, `tableFormat`, `wrapTableCells`, horizontal rules, bullets, task lists, blockquotes). |
-| `ModernDocStyle`, `ClassicDocStyle`, `MinimalDocStyle` | QML `MdDocStyle` | Ready-made document typography presets. |
-| `MdViewStyle` | C++ `QObject` | View-level palette and `showLineNumbers` settings for `MdView`. |
-| `mdPalette` (`MdPalette`) | C++ `Q_GADGET` | Value-type semantic color palette using `qmltui::Color` tokens with terminal-safe `"default"` and `"ansi:*"` defaults. |
-| `SyntaxHighlighter` | Public C++ header | Lightweight 13-language line tokenizer (`Cpp`, `Qml`, `JavaScript`, `Python`, `Bash`, `Rust`, `Json`, `CMake`, `Markdown`, `Haskell`, `Go`, `Yaml`, `Html`). |
+## Documentation
 
-## Quick Usage
-
-### Scrollable Document (`MdView`)
-
-```qml
-pragma ComponentBehavior: Bound
-
-import QtQml
-import QmlTui
-import QmlTui.Markdown
-
-Terminal {
-    id: root
-    focus: true
-
-    MdDoc {
-        id: doc
-        text: "# Hello **Markdown**\n\n- Supports ~~strikethrough~~ and [**styled** `links`](https://example.com)"
-    }
-
-    MdView {
-        anchors.fill: parent
-        document: doc
-    }
-
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Q || event.key === Qt.Key_Escape) {
-            Qt.quit();
-            event.accepted = true;
-        }
-    }
-}
-```
-
-### Content-Sized Block (`MdBlock` for `Scrollback` / Cards)
-
-```qml
-MdBlock {
-    width: parent.width
-    markdown: "## Summary\n\nRendered with **bold**, `inline code`, and [OSC 8 links](https://example.com)."
-    palette {
-        link: "ansi:brightcyan"
-        inlineCode: "ansi:yellow"
-    }
-}
-```
+- **[Overview & Quickstart](docs/index.md)** ([Online Portal](https://qmltui.github.io/addons/markdown/))
+- **[Styling & Syntax Highlighting](docs/styling.md)**: Typography presets (`ModernDocStyle`, `ClassicDocStyle`, `MinimalDocStyle`), `MdDocStyle`, `mdPalette`, and the 13-language C++ `SyntaxHighlighter`.
+- **[API Reference](docs/reference.md)**: Properties, signals, and methods for `MdDoc`, `MdView`, `MdBlock`, `MdDocStyle`, `MdViewStyle`, `mdPalette`, and `SyntaxHighlighter`.
 
 ## Consuming via CMake `FetchContent`
 
@@ -76,12 +24,15 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(qmltui_markdown)
 
+qt_add_qml_module(my_app
+    URI MyApp
+    QML_FILES Main.qml
+    DEPENDENCIES TARGET QmlTui::Core TARGET QmlTui::Controls TARGET QmlTuiMarkdown
+)
 target_link_libraries(my_app PRIVATE QmlTui::Core QmlTui::Controls QmlTui::Markdown)
 ```
 
-In `qt_add_qml_module`, declare `DEPENDENCIES TARGET QmlTuiMarkdown` for `qmllint` static analysis, then `import QmlTui.Markdown`.
-
-Pass `-DQMLTUI_MARKDOWN_USE_SYSTEM_MD4QT=ON` to consume a system-installed `md4qt` package instead of fetching `md4qt` via `FetchContent`.
+Pass `-DQMLTUI_MARKDOWN_USE_SYSTEM_MD4QT=ON` to consume a system-installed `md4qt` package instead of fetching `md4qt` via `FetchContent`, or link an installed package with `find_package(QmlTuiMarkdown 0.6 REQUIRED)`.
 
 ## Standalone Build & Tests
 
@@ -101,4 +52,6 @@ ctest --test-dir build --output-on-failure
 cmake --install build --prefix /path/to/qmltui-prefix
 ```
 
-Downstream CMake projects can then consume the installed package with `find_package(QmlTuiMarkdown 0.6 REQUIRED)` and link `QmlTui::Markdown`.
+## License
+
+Source and build files are **BSD-3-Clause**; documentation is **CC-BY-4.0**. See [`LICENSE.md`](LICENSE.md).
